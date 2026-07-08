@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAELSTROM · Устав Engineer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0a0000;
+            min-height: 100vh;
+            overflow: hidden;
+            font-family: 'Orbitron', monospace;
+            position: relative;
+        }
+
+        /* ---------- КАНВАСЫ ---------- */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+        #noise-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+            pointer-events: none;
+            opacity: 0.25;
+            mix-blend-mode: overlay;
+            transition: opacity 0.8s ease;
+        }
+        #glitch-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+            opacity: 0.4;
+            mix-blend-mode: screen;
+            transition: opacity 0.8s ease;
+        }
+
+        /* ---------- ЭКРАНЫ ---------- */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            z-index: 1;
+            transition: opacity 0.6s ease, transform 0.6s ease;
+            pointer-events: none;
+        }
+        .screen.active { pointer-events: auto; }
+
+        #main-screen {
+            opacity: 1;
+            transform: scale(1);
+            justify-content: center;
+        }
+        #main-screen.hidden {
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+        }
+
+        #nav-screen {
+            opacity: 0;
+            transform: scale(0.95);
+            justify-content: center;
+            flex-direction: row;
+            align-items: flex-start;
+            padding-top: 60px;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+        #nav-screen.active {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        #content-screen {
+            opacity: 0;
+            transform: scale(0.95);
+            justify-content: flex-start;
+            padding-top: 60px;
+        }
+        #content-screen.active {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* ---------- ЗАГОЛОВОК MAELSTROM ---------- */
+        #maelstrom {
+            font-size: clamp(2.5rem, 8vw, 6rem);
+            font-weight: 900;
+            letter-spacing: 0.15em;
+            color: #ff1a33;
+            text-shadow: 0 0 10px #ff1a33, 0 0 25px #ff1a33, 0 0 50px #cc0022, 0 0 100px #990011;
+            text-transform: uppercase;
+            font-family: 'Orbitron', monospace;
+            line-height: 1.2;
+            user-select: none;
+            white-space: pre;
+            position: relative;
+            display: inline-block;
+            transition: all 0.2s ease;
+            animation: neonBreath 3s ease-in-out infinite alternate;
+        }
+        @keyframes neonBreath {
+            0% { text-shadow: 0 0 10px #ff1a33, 0 0 25px #ff1a33, 0 0 50px #cc0022, 0 0 100px #990011; color: #ff1a33; }
+            100% { text-shadow: 0 0 20px #ff4466, 0 0 50px #ff4466, 0 0 80px #cc0033, 0 0 150px #aa0022; color: #ff4466; }
+        }
+        #maelstrom.small {
+            font-size: clamp(1.8rem, 4vw, 3.5rem);
+            animation: neonBreathSmall 2.5s ease-in-out infinite alternate;
+        }
+        @keyframes neonBreathSmall {
+            0% { text-shadow: 0 0 8px #ff1a33, 0 0 20px #ff1a33, 0 0 40px #cc0022; color: #ff1a33; }
+            100% { text-shadow: 0 0 15px #ff4466, 0 0 35px #ff4466, 0 0 60px #cc0033; color: #ff4466; }
+        }
+        #maelstrom::before,
+        #maelstrom::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.3;
+            z-index: -1;
+        }
+        #maelstrom::before {
+            color: #ff0044;
+            text-shadow: 0 0 8px #ff0044;
+            transform: translate(2px, -2px);
+            clip-path: inset(0 0 80% 0);
+            animation: glitchShift1 4s infinite;
+        }
+        #maelstrom::after {
+            color: #cc0033;
+            text-shadow: 0 0 10px #cc0033;
+            transform: translate(-2px, 2px);
+            clip-path: inset(20% 0 60% 0);
+            animation: glitchShift2 5s infinite;
+        }
+        @keyframes glitchShift1 {
+            0%, 90%, 100% { transform: translate(2px, -2px); }
+            95% { transform: translate(-3px, 1px); }
+        }
+        @keyframes glitchShift2 {
+            0%, 85%, 100% { transform: translate(-2px, 2px); }
+            92% { transform: translate(3px, -1px); }
+        }
+
+        .subtitle {
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: #ff6677;
+            text-shadow: 0 0 12px #ff1a3388;
+            letter-spacing: 0.5em;
+            opacity: 0.8;
+            font-family: 'Orbitron', monospace;
+            text-transform: uppercase;
+        }
+        .subtitle::after { content: ' █'; animation: blink 0.8s step-end infinite; }
+        @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+
+        /* ---------- КНОПКА ДЕЙСТВИЯ ---------- */
+        #action-btn {
+            margin-top: 40px;
+            padding: 16px 48px;
+            font-family: 'Orbitron', monospace;
+            font-size: 1.2rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: #ff1a33;
+            background: transparent;
+            border: 2px solid #ff1a33;
+            box-shadow: 0 0 20px #ff1a3388, inset 0 0 20px #ff1a3344;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-shadow: 0 0 10px #ff1a33;
+            position: relative;
+            z-index: 5;
+            opacity: 0;
+            pointer-events: none;
+            animation: none;
+        }
+        #action-btn.visible {
+            opacity: 1;
+            pointer-events: auto;
+            animation: pulseBtn 1.5s ease-in-out infinite;
+        }
+        @keyframes pulseBtn {
+            0%,100% { box-shadow: 0 0 20px #ff1a3388, inset 0 0 20px #ff1a3344; }
+            50% { box-shadow: 0 0 40px #ff1a33cc, inset 0 0 40px #ff1a3366; }
+        }
+        #action-btn:hover { background: #ff1a3322; transform: scale(1.05); box-shadow: 0 0 60px #ff1a33aa, inset 0 0 60px #ff1a3366; }
+        #action-btn:active { transform: scale(0.95); }
+
+        /* ---------- НАВИГАЦИЯ ---------- */
+        #nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 280px;
+            flex-shrink: 0;
+            background: rgba(10, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 26, 51, 0.2);
+            border-radius: 8px;
+            padding: 20px 15px;
+            box-shadow: 0 0 40px rgba(255, 26, 51, 0.1);
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 18px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #ff6677;
+            background: transparent;
+            border: 1px solid rgba(255, 26, 51, 0.15);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            text-shadow: 0 0 4px #ff1a3344;
+            position: relative;
+            overflow: hidden;
+        }
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 26, 51, 0.05), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.4s ease;
+        }
+        .nav-item:hover::before { transform: translateX(100%); }
+        .nav-item:hover {
+            background: rgba(255, 26, 51, 0.1);
+            border-color: #ff1a33;
+            box-shadow: 0 0 25px rgba(255, 26, 51, 0.3), inset 0 0 25px rgba(255, 26, 51, 0.1);
+            color: #ff1a33;
+            text-shadow: 0 0 12px #ff1a33;
+            transform: scale(1.02);
+        }
+        .nav-item.active {
+            background: rgba(255, 26, 51, 0.15);
+            border-color: #ff1a33;
+            box-shadow: 0 0 30px rgba(255, 26, 51, 0.3);
+            color: #ff1a33;
+        }
+        .nav-item .badge {
+            font-size: 0.6rem;
+            opacity: 0.5;
+            margin-left: auto;
+            letter-spacing: 0.1em;
+        }
+        .nav-item:hover .badge { opacity: 0.8; color: #ff1a33; }
+
+        /* ---------- ПРАВАЯ ЧАСТЬ ---------- */
+        #nav-info {
+            flex: 1;
+            min-width: 200px;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+            background: rgba(10, 0, 0, 0.3);
+            backdrop-filter: blur(4px);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 26, 51, 0.1);
+            box-shadow: 0 0 30px rgba(255, 26, 51, 0.05);
+        }
+        #nav-info h2 {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.8rem;
+            color: #ff4455;
+            text-shadow: 0 0 20px #ff1a3388;
+            margin-bottom: 10px;
+            letter-spacing: 0.05em;
+        }
+        #nav-info p {
+            font-family: 'Courier New', monospace;
+            color: #ff8899;
+            font-size: 1rem;
+            line-height: 1.6;
+            opacity: 0.8;
+            text-shadow: 0 0 6px #ff1a3322;
+        }
+
+        /* ---------- СОДЕРЖИМОЕ РАЗДЕЛА ---------- */
+        #content-panel {
+            width: 90%;
+            max-width: 950px;
+            max-height: 60vh;
+            overflow-y: auto;
+            background: rgba(20, 0, 0, 0.6);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 26, 51, 0.3);
+            padding: 30px 35px;
+            border-radius: 8px;
+            box-shadow: 0 0 60px rgba(255, 26, 51, 0.15), inset 0 0 60px rgba(255, 26, 51, 0.05);
+            font-family: 'Courier New', monospace;
+            color: #ff8a9a;
+            text-shadow: 0 0 4px #ff1a3355;
+            font-size: 0.95rem;
+            line-height: 1.8;
+            scrollbar-width: thin;
+            scrollbar-color: #ff1a33 #1a0000;
+            margin-top: 15px;
+            transition: opacity 0.3s ease;
+        }
+        #content-panel::-webkit-scrollbar { width: 4px; }
+        #content-panel::-webkit-scrollbar-track { background: #1a0000; }
+        #content-panel::-webkit-scrollbar-thumb { background: #ff1a33; border-radius: 2px; }
+
+        #content-panel h1, #content-panel h2, #content-panel h3 {
+            color: #ff5a6a;
+            text-shadow: 0 0 15px #ff1a3388;
+            font-family: 'Orbitron', monospace;
+            margin-top: 0.5em;
+            margin-bottom: 0.5em;
+            letter-spacing: 0.05em;
+        }
+        #content-panel h1 { font-size: 1.8rem; border-bottom: 1px solid #ff1a3355; padding-bottom: 0.3em; }
+        #content-panel h2 { font-size: 1.4rem; }
+        #content-panel h3 { font-size: 1.2rem; }
+        #content-panel p { margin-bottom: 0.6rem; }
+        #content-panel ul, #content-panel ol { margin: 0.4rem 0 0.8rem 1.5rem; padding-left: 0.5rem; }
+        #content-panel li { margin-bottom: 0.2rem; }
+        #content-panel .code-block {
+            background: #1a0000;
+            border: 1px solid #ff1a3355;
+            padding: 12px 16px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            color: #ff99aa;
+            white-space: pre-wrap;
+            word-break: break-all;
+            margin: 0.8rem 0;
+            font-size: 0.9rem;
+            box-shadow: inset 0 0 30px #ff1a3311;
+        }
+
+        /* ---------- КНОПКИ УПРАВЛЕНИЯ ---------- */
+        .ctrl-btn {
+            padding: 10px 32px;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: #ff5a6a;
+            background: transparent;
+            border: 1px solid #ff5a6a88;
+            box-shadow: 0 0 15px #ff5a6a44, inset 0 0 15px #ff5a6a22;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-shadow: 0 0 8px #ff5a6a;
+            margin-top: 18px;
+        }
+        .ctrl-btn:hover {
+            background: #ff5a6a22;
+            box-shadow: 0 0 30px #ff5a6aaa, inset 0 0 30px #ff5a6a66;
+            transform: scale(1.05);
+        }
+        .ctrl-btn:active { transform: scale(0.95); }
+
+        /* ---------- АНИМАЦИЯ ДЛЯ НАВИГАЦИИ ---------- */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .nav-item { animation: slideIn 0.4s ease forwards; opacity: 0; }
+        .nav-item:nth-child(1) { animation-delay: 0.05s; }
+        .nav-item:nth-child(2) { animation-delay: 0.1s; }
+        .nav-item:nth-child(3) { animation-delay: 0.15s; }
+        .nav-item:nth-child(4) { animation-delay: 0.2s; }
+        .nav-item:nth-child(5) { animation-delay: 0.25s; }
+        .nav-item:nth-child(6) { animation-delay: 0.3s; }
+        .nav-item:nth-child(7) { animation-delay: 0.35s; }
+
+        /* ---------- КРАСНЫЕ КРЕСТЫ ---------- */
+        .cross {
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.08;
+        }
+        .cross::before, .cross::after {
+            content: '';
+            position: absolute;
+            background: #ff1a33;
+        }
+        .cross::before {
+            width: 100%;
+            height: 1.5px;
+            top: 50%;
+            left: 0;
+            transform: translateY(-50%);
+        }
+        .cross::after {
+            width: 1.5px;
+            height: 100%;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        /* ---------- КНОПКА УПРАВЛЕНИЯ ПОМЕХАМИ ---------- */
+        #noise-toggle {
+            position: fixed;
+            left: 12px;
+            bottom: 12px;
+            z-index: 20;
+            background: rgba(10, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 26, 51, 0.3);
+            color: #ff6677;
+            font-family: 'Courier New', monospace;
+            font-size: 0.55rem;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            opacity: 0.3;
+            transition: all 0.2s ease;
+            letter-spacing: 0.1em;
+            text-shadow: 0 0 4px #ff1a3344;
+            user-select: none;
+        }
+        #noise-toggle:hover {
+            opacity: 1;
+            background: rgba(255, 26, 51, 0.1);
+            border-color: #ff1a33;
+            box-shadow: 0 0 15px rgba(255, 26, 51, 0.2);
+            color: #ff1a33;
+        }
+        #noise-toggle.off {
+            opacity: 0.15;
+            border-color: rgba(255, 26, 51, 0.1);
+            color: #556;
+        }
+        #noise-toggle.off:hover {
+            opacity: 0.6;
+            border-color: #ff1a3388;
+        }
+
+        /* ---------- АДАПТИВ ---------- */
+        @media (max-width: 700px) {
+            #nav-screen { flex-direction: column; align-items: center; padding-top: 30px; gap: 20px; }
+            #nav-menu { width: 100%; max-width: 400px; }
+            #nav-info { width: 100%; max-width: 400px; text-align: center; align-items: center; }
+            #nav-info h2 { font-size: 1.4rem; }
+            #content-panel { padding: 18px; font-size: 0.85rem; max-height: 50vh; }
+            #maelstrom.small { font-size: 1.6rem; }
+            #action-btn { font-size: 0.9rem; padding: 12px 28px; }
+            #noise-toggle { font-size: 0.45rem; padding: 2px 6px; left: 8px; bottom: 8px; }
+        }
+        @media (max-width: 400px) {
+            #nav-menu { padding: 15px 10px; }
+            .nav-item { font-size: 0.75rem; padding: 10px 14px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Фоновые канвасы -->
+    <canvas id="bg-canvas"></canvas>
+    <canvas id="noise-canvas"></canvas>
+    <canvas id="glitch-canvas"></canvas>
+
+    <!-- Красные кресты (CSS) -->
+    <div id="crosses-container"></div>
+
+    <!-- ГЛАВНЫЙ ЭКРАН -->
+    <div id="main-screen" class="screen active">
+        <div id="maelstrom" data-text="?????????">?????????</div>
+        <div class="subtitle">› СИСТЕМА ПЕРЕГРУЖЕНА ‹</div>
+        <button id="action-btn">ЗАГРУЗИТЬ ДАННЫЕ</button>
+    </div>
+
+    <!-- ЭКРАН НАВИГАЦИИ -->
+    <div id="nav-screen" class="screen">
+        <div id="nav-menu"></div>
+        <div id="nav-info">
+            <h2>MAELSTROM</h2>
+            <p>Выберите раздел устава для просмотра</p>
+        </div>
+        <button class="ctrl-btn" id="back-to-main-btn">НАЗАД</button>
+    </div>
+
+    <!-- ЭКРАН ПРОСМОТРА РАЗДЕЛА -->
+    <div id="content-screen" class="screen">
+        <div id="maelstrom" class="small" data-text="MAELSTROM">MAELSTROM</div>
+        <div id="content-panel"></div>
+        <button class="ctrl-btn" id="back-to-nav-btn">К РАЗДЕЛАМ</button>
+    </div>
+
+    <!-- КНОПКА УПРАВЛЕНИЯ ПОМЕХАМИ -->
+    <button id="noise-toggle">ШУМ ВКЛ</button>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // ---------- НАСТРОЙКИ ----------
+            const TARGET_WORD = 'MAELSTROM';
+            const CHAR_SET = 'ABCDEFGHI12JKLM5N43OPQRS5T2U6VW5XYZ012723456789!@#$%^&*()_+{}:<>?';
+            const UPDATE_INTERVAL = 55;
+
+            // ---------- DOM ----------
+            const textEl = document.getElementById('maelstrom');
+            const mainScreen = document.getElementById('main-screen');
+            const navScreen = document.getElementById('nav-screen');
+            const contentScreen = document.getElementById('content-screen');
+            const actionBtn = document.getElementById('action-btn');
+            const backToMainBtn = document.getElementById('back-to-main-btn');
+            const backToNavBtn = document.getElementById('back-to-nav-btn');
+            const navMenu = document.getElementById('nav-menu');
+            const navInfo = document.getElementById('nav-info');
+            const contentPanel = document.getElementById('content-panel');
+            const noiseToggle = document.getElementById('noise-toggle');
+
+            const bgCanvas = document.getElementById('bg-canvas');
+            const bgCtx = bgCanvas.getContext('2d');
+            const noiseCanvas = document.getElementById('noise-canvas');
+            const noiseCtx = noiseCanvas.getContext('2d');
+            const glitchCanvas = document.getElementById('glitch-canvas');
+            const glitchCtx = glitchCanvas.getContext('2d');
+
+            // ---------- ДАННЫЕ РАЗДЕЛОВ ----------
+            const sections = {
+                'Информация об отряде': {
+                    desc: 'Описание, задачи, снаряжение.',
+                    content: `<h1>Информация об отряде</h1>
+                        <p><strong>Maelstrom</strong> — Инженерный отряд M.W.A., некогда раньше находился в составе Aurum Corp. и носил название Prisma. Отряд занимается РП технической составляющей для всей фракции и редко учавствует в ПВП баталиях, изредка как поддержа за счёт функционала.</p>
+                        <h3>Лор</h3>
+                        <ul>К Мальстрёму присоединяются либо на серьёзе, либо не присоединяются вовсе. Что бы стать тем кто приносит пользу, вам сначала нужно заслужить быть хоть кем то. Нам не нужны бесполезные, не нужны жалкие. Мы элита, мы делаем то, чего не могут другие, просят у нас, а не мы. Показывайте себя другим, даже если вы ебанутый на голову, плевать. Докажите всем что вы инженер, гордитесь тем что вы в рядах Мальстрёма. Создавайте, изобретайте, творите, продавайте. Главное всё делать с абсолютной увереностью, если у вас, что-то заказали, то прав Вы, а не клиент, и цену устанавливаете тоже Вы, без торгов. В Мальстрёме всё нужно заслужить, мы не смотрим на ваши цифры, показатели, мы с мотрим на ваши поступки, и если вы идеальный сотрудник, но ведёте себя как мудак, то вас здесь никто не держит. </ul>
+                        <h3>Задачи</h3>
+                        <ol><li>Проектирование оборудования</li><li>Создание оборудования</li><li>Выполнение заказов</li><li>Продажа оружия</li><li>Поддержка бойцов на поле боя</li><li>Выполнение отдельных приказов высшего руководства</li></ol>
+                        <h3>Снаряжение</h3>
+                        <ul>В распоряжении отряда находятся 2 морфа, второй из них можно получить путём повышения.</ul>
+                        <h3>Оборудование Enginner:</h3>
+                        <ul><li>Glock21 Mod</li><li>M4-C MWA</li><li>Medkit</li><li>Detain</li><li>N.V</li><li>Security Baton</li><li>2 вида рации</li><li>Armor Box [MWA]</li><li>Турель (Turret)</li></ul>
+                        <h3>Оборудование Heavy 2:</h3>
+                        <ul><li>Glock21 Mod</li><li>C480 MWA</li><li>Medkit</li><li>Detain</li><li>N.V</li><li>Security Baton</li><li>2 вида рации</li><li>Armor Box [MWA]</li><li>Health Pills</li><li>M67 x2</li></ul>`
+                },
+                'Игровые правила': {
+                    desc: 'Основные правила поведения в игровом процессе',
+                    content: `<h1>Игровые правила</h1>
+                        <ol><li>Вы обязаны соблюдать правила отряда, фракции, фракционерских правил и правил проекта.</li><li>Любые приказы руководства отдела и высшего руководства фракции выполняются бесприкословно.</li><li>Запрещается вести себя неадекватно на мероприятиях и во время игры.</li><li>Запрещено девиантное поведение, саботаж, коррупция.</li><li>Запрещено ставить Ammo Box бездумно.</li><li>Запрещено нарушать правила.</li></ol>
+                        <h3>Правила РП:</h3>
+                        <ol><li>Находясь на МП отряда вы обязаны вести полный фрапс.</li><li>Адекватно оценивайте свои РП силы.</li><li>Слушайте то, что вам говорит проводящий.</li><li>Придерживаться субординации.</li><li>Запрещено бездельничать.</li><li>Если вам, что-то не понятно, спросите проводящего.</li></ol>`
+                },
+                'Дискорд правила': {
+                    desc: 'Правила поведения в голосовых и текстовых каналах Discord',
+                    content: `<h1>Дискорд правила</h1>
+                        <ol><li>Строго запрещено разжигать/вести/продолжать/подначивать/влезать в какие-либо конфликты и негодования между сотрудниками.</li><li>Запрещается отправлять NSFW контент.</em></li><li>Нахождение на официальных серверах Spunk-DShH inc., Фракционеры OFFICIAL., Общий сервер M.W.A.</li><li>Запрещен спам, флуд, оффтоп, много капса, в любом виде и канале.</li><li>Запрещено сливать информацию с сервера отряда.</li><li>Запрещено использование лазеек и недоработок в правилах.</li><li>Использование саундпада и воспроизведение громких/неприятных звуков в любых голосовых чатах запрещено.</li><li>Любая реклама чего либо без одобрения кмд состава и выше запрещена.</li><li>Блат, коррупция и какая либо договоренность – строго запрещена.</li><li>Токсичное поведение, провокация, агрессия не допускаются.</li><li>Все бойцы обязаны иметь ник по форме.</li><li>Боец фракции обязан уважительно относиться к другим бойцам.</li></ol>`
+                },
+                'Норма': {
+                    desc: 'Еженедельная норма.',
+                    content: `<h1>Норма</h1>
+                        <ol><li>Норма составляет: 4 ЧАСА в ВРП, 2 посещения МП</li><li>Наказание за отсутсвие нормы можно избежать если: больше половины недели человек был в отпуске, в воскресенье/понедельник человек написал отписку нормы с весомой причиной.</li></ol>`
+                },
+                'Субординация': {
+                    desc: 'Рп контакт, соблюдается только в игре.',
+                    content: `<h1>Субординация</h1>
+                        <ul>Общайтесь как вам нравится, соотвутсвуйте своему РП персонажу, будьте серьёзным и говорите уверенно.</ul>`
+                },
+                'Построения': {
+                    desc: 'Схемы построений и расшифровка званий на плацу',
+                    content: `<h1>Построения</h1>
+                        <h3>Общие МП:</h3>
+                        <ul>На общих МП вы стоите в линию друг за другом, прижавшись к правой стороне плаца, относительно зелёной двери. Чем выше звание, тем первее положение в колонне.</ul>
+                        <h3>Отрядные МП:</h3>
+                        <ul>На отрядных МП вы занмаете весь плац, стоите слева на право от лица проводящего. Чем выше звание, тем левее положение в шеренге.</ul>`
+                },
+                'Руководство отряда': {
+                    desc: 'Здесь рассказывается про управление отряда, задачи офицеров.',
+                    content: `<h1>Руководство</h1>
+                        <h3>Danila_Kover</h3>
+                        <ul><strong>Лидер Отряда.</strong> Решает важнейшие вопросы, проводит важные мероприятия, следит за отрядом в целом.</ul>
+                        <h3>Mark_4z3</h3>
+                        <ul><strong>Заместитель Лидера Отряда.</strong>Занимается бюрократией, работает с людьми, следит за РП составляющей.</ul>
+                        <h3>bloxicolasder_102</h3>
+                        <ul><strong>Заместитель Лидера Отряда 2.</strong>Следит за офицерским составом и набирает его, занимается развитием мероприятий.</ul>
+                        <h3>SSerbyan</h3>
+                        <ul><strong>Заместитель Лидера Отряда 3.</strong>Даёт идеи, предлагает реформы.</ul>
+                        <h3>1MrDrisk1</h3>
+                        <ul><strong>Офицер отряда</strong>Занимается проведением мероприятий.</ul>`
+                },
+                'Дополнительно': {
+                    desc: 'Информация об авторах и редакторах устава',
+                    content: `<h1>Дополнительно</h1>
+                        <ul><li><strong>Автор:</strong> Mark_4z3</li>
+
+                        <ul><li><strong>Дата последнего обновления: </strong> 08.07.2026</li>`
+                }
+            };
+
+            const sectionNames = Object.keys(sections);
+            const total = sectionNames.length;
+
+            // ---------- СОСТОЯНИЕ MAELSTROM ----------
+            const word = TARGET_WORD.toUpperCase();
+            const length = word.length;
+            let currentChars = new Array(length).fill('?');
+            let solved = new Array(length).fill(false);
+            let allSolved = false;
+            let revealIndex = 0;
+
+            function randomChar() {
+                return CHAR_SET[Math.floor(Math.random() * CHAR_SET.length)];
+            }
+            for (let i = 0; i < length; i++) currentChars[i] = randomChar();
+            textEl.textContent = currentChars.join('');
+            textEl.dataset.text = textEl.textContent;
+
+            function updateText() {
+                if (allSolved) {
+                    if (mainScreen.classList.contains('active') && Math.random() < 0.06) {
+                        const idx = Math.floor(Math.random() * length);
+                        const original = currentChars[idx];
+                        currentChars[idx] = randomChar();
+                        textEl.textContent = currentChars.join('');
+                        textEl.dataset.text = textEl.textContent;
+                        setTimeout(() => {
+                            currentChars[idx] = word[idx];
+                            textEl.textContent = currentChars.join('');
+                            textEl.dataset.text = textEl.textContent;
+                        }, 150);
+                    }
+                    return;
+                }
+                if (revealIndex < length) {
+                    let unsolved = [];
+                    for (let i = 0; i < length; i++) if (!solved[i]) unsolved.push(i);
+                    if (unsolved.length > 0) {
+                        const randIdx = unsolved[Math.floor(Math.random() * unsolved.length)];
+                        if (Math.random() < 0.7) {
+                            currentChars[randIdx] = word[randIdx];
+                            solved[randIdx] = true;
+                            revealIndex++;
+                        } else {
+                            currentChars[randIdx] = randomChar();
+                        }
+                    }
+                }
+                textEl.textContent = currentChars.join('');
+                textEl.dataset.text = textEl.textContent;
+                if (revealIndex >= length) {
+                    allSolved = true;
+                    textEl.style.textShadow = '0 0 20px #ff1a33, 0 0 40px #ff1a33, 0 0 80px #cc0022, 0 0 150px #990011';
+                }
+            }
+            const textInterval = setInterval(updateText, UPDATE_INTERVAL);
+
+            // ---------- ФОНОВЫЙ КАНВАС ----------
+            let width, height;
+            let particles = [];
+            const PARTICLE_COUNT = 180;
+            const GRID_SIZE = 50;
+
+            function resizeCanvases() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                bgCanvas.width = width;
+                bgCanvas.height = height;
+                noiseCanvas.width = width;
+                noiseCanvas.height = height;
+                glitchCanvas.width = width;
+                glitchCanvas.height = height;
+            }
+            window.addEventListener('resize', resizeCanvases);
+            resizeCanvases();
+
+            class Particle {
+                constructor() { this.reset(); }
+                reset() {
+                    const cols = Math.floor(width / GRID_SIZE);
+                    const rows = Math.floor(height / GRID_SIZE);
+                    this.col = Math.floor(Math.random() * cols);
+                    this.row = Math.floor(Math.random() * rows);
+                    this.x = this.col * GRID_SIZE + GRID_SIZE/2 + (Math.random()-0.5)*8;
+                    this.y = this.row * GRID_SIZE + GRID_SIZE/2 + (Math.random()-0.5)*8;
+                    this.size = 1.5 + Math.random()*3;
+                    this.baseAlpha = 0.15 + Math.random()*0.5;
+                    this.phase = Math.random()*Math.PI*2;
+                    this.speed = 0.003 + Math.random()*0.01;
+                    this.twinkleSpeed = 0.01 + Math.random()*0.02;
+                }
+                update(time) {
+                    this.alpha = this.baseAlpha * (0.5 + 0.5*Math.sin(time*this.twinkleSpeed + this.phase));
+                    this.x += Math.sin(time*this.speed + this.phase)*0.1;
+                    this.y += Math.cos(time*this.speed*0.7 + this.phase)*0.1;
+                    if (this.x<0 || this.x>width || this.y<0 || this.y>height) this.reset();
+                }
+                draw(ctx) {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+                    ctx.fillStyle = `rgba(255,26,51,${this.alpha})`;
+                    ctx.shadowColor = 'rgba(255,26,51,0.3)';
+                    ctx.shadowBlur = 12;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+            }
+            for (let i=0; i<PARTICLE_COUNT; i++) particles.push(new Particle());
+
+            function drawGrid(ctx) {
+                ctx.strokeStyle = 'rgba(255,26,51,0.07)';
+                ctx.lineWidth = 0.6;
+                for (let x=0; x<=width; x+=GRID_SIZE) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,height); ctx.stroke(); }
+                for (let y=0; y<=height; y+=GRID_SIZE) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(width,y); ctx.stroke(); }
+            }
+
+            function animateBackground(time) {
+                bgCtx.clearRect(0, 0, width, height);
+                drawGrid(bgCtx);
+                // Рисуем частицы только если шум включён
+                if (noiseEnabled) {
+                    for (let p of particles) {
+                        p.update(time);
+                        p.draw(bgCtx);
+                    }
+                }
+                drawCrosses(bgCtx);
+                requestAnimationFrame(animateBackground);
+            }
+
+            function drawCrosses(ctx) {
+                const count = 15;
+                for (let i=0; i<count; i++) {
+                    const x = Math.random() * width;
+                    const y = Math.random() * height;
+                    const size = 40 + Math.random() * 140;
+                    const alpha = 0.03 + Math.random() * 0.07;
+                    ctx.save();
+                    ctx.translate(x,y);
+                    ctx.globalAlpha = alpha;
+                    ctx.strokeStyle = '#ff1a33';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(-size/2,0); ctx.lineTo(size/2,0);
+                    ctx.moveTo(0,-size/2); ctx.lineTo(0,size/2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+            requestAnimationFrame(animateBackground);
+
+            // ---------- УПРАВЛЕНИЕ ПОМЕХАМИ ----------
+            let noiseEnabled = true;
+            let currentNoiseLevel = 'high';
+            let noiseInterval, glitchInterval;
+
+            function _setIntensity(level) {
+                clearInterval(noiseInterval);
+                clearInterval(glitchInterval);
+                if (level === 'low') {
+                    noiseCanvas.style.opacity = '0.04';
+                    glitchCanvas.style.opacity = '0.06';
+                    noiseInterval = setInterval(generateNoise, 300);
+                    glitchInterval = setInterval(drawGlitches, 400);
+                } else {
+                    noiseCanvas.style.opacity = '0.25';
+                    glitchCanvas.style.opacity = '0.4';
+                    noiseInterval = setInterval(generateNoise, 40);
+                    glitchInterval = setInterval(drawGlitches, 80);
+                }
+            }
+
+            function applyNoise() {
+                if (noiseEnabled) {
+                    _setIntensity(currentNoiseLevel);
+                    noiseToggle.textContent = 'ШУМ ВКЛ';
+                    noiseToggle.classList.remove('off');
+                } else {
+                    clearInterval(noiseInterval);
+                    clearInterval(glitchInterval);
+                    noiseCanvas.style.opacity = '0';
+                    glitchCanvas.style.opacity = '0';
+                    noiseToggle.textContent = 'ШУМ ВЫКЛ';
+                    noiseToggle.classList.add('off');
+                }
+            }
+
+            function setNoiseIntensity(level) {
+                currentNoiseLevel = level;
+                applyNoise();
+            }
+
+            // Переключатель
+            noiseToggle.addEventListener('click', function() {
+                noiseEnabled = !noiseEnabled;
+                applyNoise();
+            });
+
+            // ---------- ШУМ ----------
+            function generateNoise() {
+                const imageData = noiseCtx.createImageData(width, height);
+                const data = imageData.data;
+                for (let i=0; i<data.length; i+=4) {
+                    const val = Math.random()*255;
+                    data[i] = val*0.8; data[i+1] = val*0.1; data[i+2] = val*0.2;
+                    data[i+3] = Math.random()*100 + 30;
+                }
+                noiseCtx.putImageData(imageData, 0, 0);
+            }
+
+            function drawGlitches() {
+                glitchCtx.clearRect(0, 0, width, height);
+                const numLines = 6 + Math.floor(Math.random()*15);
+                for (let i=0; i<numLines; i++) {
+                    const y = Math.random()*height;
+                    const h = 1 + Math.random()*6;
+                    const alpha = 0.1 + Math.random()*0.3;
+                    glitchCtx.fillStyle = `rgba(255,26,51,${alpha})`;
+                    glitchCtx.fillRect(0, y, width, h);
+                }
+                const numRects = 3 + Math.floor(Math.random()*8);
+                for (let i=0; i<numRects; i++) {
+                    const x = Math.random()*width;
+                    const y = Math.random()*height;
+                    const w = 10 + Math.random()*60;
+                    const h = 10 + Math.random()*40;
+                    const alpha = 0.05 + Math.random()*0.2;
+                    glitchCtx.fillStyle = `rgba(200,0,50,${alpha})`;
+                    glitchCtx.fillRect(x, y, w, h);
+                    if (Math.random()>0.7) {
+                        glitchCtx.fillStyle = `rgba(255,0,80,${alpha*0.5})`;
+                        glitchCtx.fillRect(x+w/2, y, w, h);
+                    }
+                }
+                if (Math.random()<0.3) {
+                    const y = Math.random()*height;
+                    const h = 2 + Math.random()*10;
+                    glitchCtx.drawImage(glitchCanvas, (Math.random()-0.5)*40, y, width, h, 0, y, width, h);
+                }
+            }
+
+            // Инициализация (high)
+            setNoiseIntensity('high');
+
+            // ---------- ПОЯВЛЕНИЕ КНОПКИ ----------
+            setTimeout(() => actionBtn.classList.add('visible'), 3500);
+
+            // ---------- ПОСТРОЕНИЕ МЕНЮ ----------
+            function buildMenu() {
+                navMenu.innerHTML = '';
+                sectionNames.forEach((name, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'nav-item';
+                    btn.dataset.section = name;
+                    btn.innerHTML = `<span>${name}</span><span class="badge">0${index+1}</span>`;
+                    btn.addEventListener('mouseenter', function() {
+                        const infoH2 = navInfo.querySelector('h2');
+                        const infoP = navInfo.querySelector('p');
+                        infoH2.textContent = name;
+                        infoP.textContent = sections[name].desc || 'Описание раздела';
+                    });
+                    btn.addEventListener('mouseleave', function() {
+                        const infoH2 = navInfo.querySelector('h2');
+                        const infoP = navInfo.querySelector('p');
+                        infoH2.textContent = 'MAELSTROM';
+                        infoP.textContent = 'Выберите раздел устава для просмотра';
+                    });
+                    btn.addEventListener('click', function() {
+                        showSection(name);
+                    });
+                    navMenu.appendChild(btn);
+                });
+                const first = navMenu.querySelector('.nav-item');
+                if (first) {
+                    first.classList.add('active');
+                    const infoH2 = navInfo.querySelector('h2');
+                    const infoP = navInfo.querySelector('p');
+                    infoH2.textContent = sectionNames[0];
+                    infoP.textContent = sections[sectionNames[0]].desc || 'Описание раздела';
+                }
+            }
+
+            // ---------- ПОКАЗ РАЗДЕЛА ----------
+            function showSection(name) {
+                navScreen.classList.remove('active');
+                contentScreen.classList.add('active');
+                contentPanel.innerHTML = sections[name].content;
+                contentPanel.style.opacity = '0';
+                setTimeout(() => { contentPanel.style.opacity = '1'; }, 50);
+                const items = navMenu.querySelectorAll('.nav-item');
+                items.forEach(item => {
+                    item.classList.remove('active');
+                    if (item.dataset.section === name) item.classList.add('active');
+                });
+            }
+
+            // ---------- ВОЗВРАТ К НАВИГАЦИИ ----------
+            backToNavBtn.addEventListener('click', function() {
+                contentScreen.classList.remove('active');
+                navScreen.classList.add('active');
+                contentPanel.innerHTML = '';
+                contentPanel.style.opacity = '1';
+            });
+
+            // ---------- ВОЗВРАТ НА ГЛАВНЫЙ ЭКРАН ----------
+            backToMainBtn.addEventListener('click', function() {
+                navScreen.classList.remove('active');
+                mainScreen.classList.remove('hidden');
+                mainScreen.classList.add('active');
+                setNoiseIntensity('high');
+                actionBtn.classList.add('visible');
+                contentPanel.innerHTML = '';
+                const infoH2 = navInfo.querySelector('h2');
+                const infoP = navInfo.querySelector('p');
+                infoH2.textContent = 'MAELSTROM';
+                infoP.textContent = 'Выберите раздел устава для просмотра';
+                const items = navMenu.querySelectorAll('.nav-item');
+                items.forEach(item => item.classList.remove('active'));
+                if (items.length) items[0].classList.add('active');
+            });
+
+            // ---------- ПЕРЕХОД ПО КНОПКЕ ----------
+            actionBtn.addEventListener('click', function() {
+                mainScreen.classList.add('hidden');
+                mainScreen.classList.remove('active');
+                if (!navMenu.querySelector('.nav-item')) {
+                    buildMenu();
+                }
+                navScreen.classList.add('active');
+                setNoiseIntensity('low');
+                actionBtn.classList.remove('visible');
+                const infoH2 = navInfo.querySelector('h2');
+                const infoP = navInfo.querySelector('p');
+                infoH2.textContent = sectionNames[0] || 'MAELSTROM';
+                infoP.textContent = sections[sectionNames[0]]?.desc || 'Выберите раздел устава для просмотра';
+            });
+
+            // ---------- КЛИК ПО ЗАГОЛОВКУ (перезапуск) ----------
+            textEl.addEventListener('click', function() {
+                if (mainScreen.classList.contains('active')) {
+                    for (let i=0; i<length; i++) {
+                        currentChars[i] = randomChar();
+                        solved[i] = false;
+                    }
+                    revealIndex = 0;
+                    allSolved = false;
+                    textEl.textContent = currentChars.join('');
+                    textEl.dataset.text = textEl.textContent;
+                    textEl.style.textShadow = '0 0 8px #ff1a33, 0 0 20px #ff1a33, 0 0 40px #cc0022, 0 0 80px #990011, 0 0 120px #660011';
+                }
+            });
+
+            // ---------- КРАСНЫЕ КРЕСТЫ (CSS) ----------
+            const container = document.getElementById('crosses-container');
+            for (let i=0; i<18; i++) {
+                const cross = document.createElement('div');
+                cross.className = 'cross';
+                const size = 50 + Math.random()*160;
+                cross.style.width = size + 'px';
+                cross.style.height = size + 'px';
+                cross.style.left = Math.random()*100 + '%';
+                cross.style.top = Math.random()*100 + '%';
+                cross.style.transform = `rotate(${Math.random()*360}deg)`;
+                cross.style.opacity = 0.03 + Math.random()*0.07;
+                container.appendChild(cross);
+            }
+
+            console.log('MAELSTROM · Кнопка управления помехами + частицы.');
+        })();
+    </script>
+</body>
+</html>
